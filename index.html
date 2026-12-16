@@ -51,6 +51,7 @@ aside li.open{border-style:dashed;border-color:var(--line);color:var(--mut);font
 .act{flex-wrap:wrap}
 @media(max-width:640px){.board.two{grid-template-columns:minmax(0,1fr)}aside ol{display:flex;flex-wrap:wrap}aside li{padding:6px 12px;border-radius:999px;font-size:14px}aside h2{text-align:center}aside ol{justify-content:center}}
 .msg{text-align:center;min-height:3.2em;margin:22px 0 0;font-size:16px}
+.msg b{font-weight:700}
 .msg .y{color:var(--ok);font-weight:600}.msg .n{color:var(--acc);font-weight:600}
 .found{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 0;padding:0;list-style:none}
 .found li{padding:6px 12px;border-radius:999px;font-size:14px;font-weight:500;border:1px solid var(--ok);color:var(--ok)}
@@ -216,12 +217,14 @@ function check(){
  if(sel.c==null||sel.n==null||sel.g==null||it.done)return;
  const hit=P.find(p=>same(p,sel));
  if(!hit){
+  const w=W[it.w],mine=form(w,sel.c,sel.n,sel.g),gen=Object.keys(w.F).length===1?GK.indexOf(Object.keys(w.F)[0]):-1;
+  const yours=mine?`Du hast ${lab(sel)} bestimmt – das wäre <b lang="la">${esc(mine)}</b>.`:`Du hast ${lab(sel)} bestimmt – aber ${esc(w.F[GK[gen]][0])} ist ${GL[gen]}, so eine Form gibt es nicht.`;
   if(!it.found.length){
    it.done=true;it.ok=false;
-   it.msg=`<span class="n">Falsch.</span> ${P.length>1?'Richtig wären':'Richtig wäre'}:`;
+   it.msg=`<span class="n">Falsch.</span> ${yours}<br>${P.length>1?'Richtig wären':'Richtig wäre'}:`;
   }else{
    it.miss++;
-   it.msg=`<span class="n">${lab(sel)} passt nicht.</span> Noch ${P.length-it.found.length} ${P.length-it.found.length===1?'Bestimmung':'Bestimmungen'} offen.`;
+   it.msg=`<span class="n">Passt nicht.</span> ${yours}<br>Noch ${P.length-it.found.length} ${P.length-it.found.length===1?'Bestimmung':'Bestimmungen'} offen.`;
   }
  }else if(it.found.some(q=>same(q,sel))){
   it.msg=`Schon gefunden. Noch ${P.length-it.found.length} offen.`;

@@ -134,7 +134,6 @@ const EE=s=>E(s,['es','ei','ei','em','e','es','erum','ebus','es','ebus']);
 const noun=(cat,g,de,f)=>W.push({cat,lem:`${f[0]}, ${f[1]} ${g}.`,de,F:{[g]:f}});
 const adj=(lem,de,m,f,n)=>W.push({cat:'adj',lem,de,F:{m,f,n}});
 [['rosa','Rose'],['puella','Mädchen'],['via','Weg'],['silva','Wald'],['insula','Insel'],['aqua','Wasser'],['villa','Landhaus']].forEach(([w,d])=>noun('a','f',d,A(w.slice(0,-1))));
-[['agricola','Bauer'],['nauta','Seemann'],['poeta','Dichter']].forEach(([w,d])=>noun('a','m',d,A(w.slice(0,-1))));
 [['servus','Sklave'],['amicus','Freund'],['dominus','Herr'],['equus','Pferd'],['animus','Geist, Mut']].forEach(([w,d])=>noun('o','m',d,O(w,w.slice(0,-2))));
 [['puer','puer','Junge'],['ager','agr','Acker'],['magister','magistr','Lehrer'],['liber','libr','Buch'],['vir','vir','Mann']].forEach(([w,s,d])=>noun('o','m',d,O(w,s)));
 [['templum','Tempel'],['bellum','Krieg'],['donum','Geschenk'],['verbum','Wort'],['oppidum','Stadt'],['periculum','Gefahr']].forEach(([w,d])=>noun('o','n',d,ON(w.slice(0,-2))));

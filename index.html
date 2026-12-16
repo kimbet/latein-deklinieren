@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Latein-Deklinationstrainer</title>
-<meta name="claude:search" content="Ein Übungstrainer für lateinische Deklinationen: Nacheinander erscheinen zehn lateinische Wortformen, und man bestimmt per Klick Kasus, Numerus und Genus. Hat eine Form mehrere Bestimmungen, müssen alle gefunden werden, bevor es weitergeht; gefundene stehen links. Ein Tipp verrät nacheinander Kasus, Numerus und Genus. Am Ende gibt es eine Punktzahl mit Grundform und Bedeutung jedes Wortes. Minimalistisches Design in Schwarz-Weiß mit rotem Akzent, ähnlich einem Grammatik-Quiz.">
+<meta name="claude:search" content="Ein Übungstrainer für lateinische Deklinationen: Nacheinander erscheinen zehn lateinische Wortformen, und man bestimmt per Klick Kasus, Numerus und Genus. Hat eine Form mehrere Bestimmungen, müssen alle gefunden werden, bevor es weitergeht; gefundene stehen links. Ein Tipp verrät nacheinander Kasus, Numerus und Genus. Ist eine Adjektivform in allen Geschlechtern gleich, entfällt die Genusfrage. Am Ende gibt es eine Punktzahl mit Grundform und Bedeutung jedes Wortes. Minimalistisches Design in Schwarz-Weiß mit rotem Akzent, ähnlich einem Grammatik-Quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -46,6 +46,7 @@ aside h2{font-size:14px;font-weight:500;color:var(--mut);margin:0 0 8px}
 aside ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 aside li{padding:10px 14px;border-radius:12px;border:1px solid var(--ok);color:var(--ok);font-weight:600;font-size:15px}
 aside li.open{border-style:dashed;border-color:var(--line);color:var(--mut);font-weight:400}
+.all{margin:0;min-height:46px;display:flex;align-items:center;padding:0 18px;border-radius:999px;background:var(--soft);color:var(--mut);font-size:15px}
 .g button.tip{background:var(--soft);border-color:var(--ok);color:var(--ok);opacity:1}
 .act{flex-wrap:wrap}
 @media(max-width:640px){.board.two{grid-template-columns:minmax(0,1fr)}aside ol{display:flex;flex-wrap:wrap}aside li{padding:6px 12px;border-radius:999px;font-size:14px}aside h2{text-align:center}aside ol{justify-content:center}}
@@ -151,10 +152,11 @@ const A3n=(nom,s)=>[nom,s+'is',s+'i',nom,s+'i',...E(s,['ia','ium','ibus','ia','i
 });
 
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const form=(w,c,n,g)=>{const f=w.F[GK[g]];return f?f[n*5+c]:null};
-const parses=(w,f)=>{const r=[];for(let g=0;g<3;g++)for(let n=0;n<2;n++)for(let c=0;c<5;c++)if(form(w,c,n,g)===f)r.push({c,n,g});return r};
+const allSame=(w,c,n)=>!!(w.F.m&&w.F.f&&w.F.n)&&w.F.m[n*5+c]===w.F.f[n*5+c]&&w.F.m[n*5+c]===w.F.n[n*5+c];
+const form=(w,c,n,g)=>{if(g===3)return allSame(w,c,n)?w.F.m[n*5+c]:null;const f=w.F[GK[g]];return f?f[n*5+c]:null};
+const parses=(w,f)=>{const r=[];for(let n=0;n<2;n++)for(let c=0;c<5;c++){if(allSame(w,c,n)){if(form(w,c,n,3)===f)r.push({c,n,g:3})}else for(let g=0;g<3;g++)if(form(w,c,n,g)===f)r.push({c,n,g})}return r};
 const same=(a,b)=>a.c===b.c&&a.n===b.n&&a.g===b.g;
-const lab=p=>`${C[p.c]} ${N[p.n]} ${G[p.g]}`;
+const lab=p=>`${C[p.c]} ${N[p.n]} ${p.g===3?'alle Geschlechter':G[p.g]}`;
 const rnd=k=>Math.floor(Math.random()*k);
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=id=>document.getElementById(id);
@@ -185,7 +187,9 @@ function render(){
  $('word').textContent=it.f;
  $('lem').textContent=(opts.hint||it.done)?`${w.lem} – ${w.de}`:'';
  const grp=(k,arr,full,name)=>`<div class="g" role="group" aria-label="${name}">${arr.map((x,v)=>`<button type="button" id="b-${k}${v}" data-k="${k}" data-v="${v}" title="${full[v]}" aria-pressed="${S.sel[k]===v}"${S.tip.k.includes(k)&&S.sel[k]===v?' class="tip"':''}${it.done||S.tip.k.includes(k)?' disabled':''}>${x}</button>`).join('')}</div>`;
- $('pick').innerHTML=grp('c',C,CL,'Kasus')+grp('n',N,NL,'Numerus')+grp('g',G,GL,'Genus');
+ const auto=S.sel.c!=null&&S.sel.n!=null&&allSame(w,S.sel.c,S.sel.n);
+ if(auto)S.sel.g=3;else if(S.sel.g===3)S.sel.g=undefined;
+ $('pick').innerHTML=grp('c',C,CL,'Kasus')+grp('n',N,NL,'Numerus')+(auto?'<p class="all">in allen Geschlechtern gleich</p>':grp('g',G,GL,'Genus'));
  let chips='';
  const two=it.found.length>0;
  $('board').className='board'+(two?' two':'');$('side').hidden=!two;
@@ -195,7 +199,7 @@ function render(){
  const full=S.sel.c!=null&&S.sel.n!=null&&S.sel.g!=null;
  $('chk').disabled=it.done||!full;
  $('nxt').disabled=!it.done;
- $('tip').disabled=it.done||S.tip.k.length===3;
+ $('tip').disabled=it.done||S.tip.k.length===3||(S.tip.k.length===2&&auto);
  $('tip').textContent=['Tipp: Kasus','Tipp: Numerus','Tipp: Genus','Tipp'][S.tip.k.length];
  $('nxt').textContent=S.i===S.items.length-1?'Ergebnis':'Weiter';
 }

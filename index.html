@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Latein-Deklinationstrainer</title>
-<meta name="claude:search" content="Ein Übungstrainer für lateinische Deklinationen: Nacheinander erscheinen zehn lateinische Wortformen, und man bestimmt per Klick Kasus, Numerus und Genus. Hat eine Form mehrere Bestimmungen, müssen alle gefunden werden, bevor es weitergeht. Am Ende gibt es eine Punktzahl mit Grundform und Bedeutung jedes Wortes. Minimalistisches Design in Schwarz-Weiß mit rotem Akzent, ähnlich einem Grammatik-Quiz.">
+<meta name="claude:search" content="Ein Übungstrainer für lateinische Deklinationen: Nacheinander erscheinen zehn lateinische Wortformen, und man bestimmt per Klick Kasus, Numerus und Genus. Hat eine Form mehrere Bestimmungen, müssen alle gefunden werden, bevor es weitergeht; gefundene stehen links. Ein Tipp verrät nacheinander Kasus, Numerus und Genus. Am Ende gibt es eine Punktzahl mit Grundform und Bedeutung jedes Wortes. Minimalistisches Design in Schwarz-Weiß mit rotem Akzent, ähnlich einem Grammatik-Quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -40,6 +40,15 @@ summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .g button:focus-visible,.act button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .g button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .g button:disabled{cursor:default;opacity:.45}
+.board{display:grid;gap:20px 32px;align-items:start}
+.board.two{grid-template-columns:minmax(150px,200px) minmax(0,1fr)}
+aside h2{font-size:14px;font-weight:500;color:var(--mut);margin:0 0 8px}
+aside ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+aside li{padding:10px 14px;border-radius:12px;border:1px solid var(--ok);color:var(--ok);font-weight:600;font-size:15px}
+aside li.open{border-style:dashed;border-color:var(--line);color:var(--mut);font-weight:400}
+.g button.tip{background:var(--soft);border-color:var(--ok);color:var(--ok);opacity:1}
+.act{flex-wrap:wrap}
+@media(max-width:640px){.board.two{grid-template-columns:minmax(0,1fr)}aside ol{display:flex;flex-wrap:wrap}aside li{padding:6px 12px;border-radius:999px;font-size:14px}aside h2{text-align:center}aside ol{justify-content:center}}
 .msg{text-align:center;min-height:3.2em;margin:22px 0 0;font-size:16px}
 .msg .y{color:var(--ok);font-weight:600}.msg .n{color:var(--acc);font-weight:600}
 .found{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 0;padding:0;list-style:none}
@@ -91,10 +100,11 @@ ol.rev span{color:var(--mut);font-size:15px}
  <div class="prog" id="prog"></div>
  <p class="count" id="count"></p>
  <div class="word"><b id="word" lang="la"></b><small class="lem" id="lem"></small></div>
- <div class="pick" id="pick"></div>
+ <div class="board" id="board"><aside id="side" hidden></aside><div class="pick" id="pick"></div></div>
  <div class="msg" id="msg" aria-live="polite"></div>
  <div class="act">
   <button type="button" class="main" id="chk">Prüfen</button>
+  <button type="button" id="tip">Tipp</button>
   <button type="button" id="nxt" disabled>Weiter</button>
  </div>
 </section>
@@ -162,7 +172,7 @@ function newRound(){
   if(seen.has(f)&&t<500)continue;
   seen.add(f);items.push({w:W.indexOf(w),f,found:[],miss:0,done:false,ok:false,msg:''});
  }
- S={items,i:0,sel:{},over:false};render();
+ S={items,i:0,sel:{},tip:{k:[]},over:false};render();
 }
 
 function render(){
@@ -174,19 +184,19 @@ function render(){
  $('count').textContent=`Wort ${S.i+1} von ${S.items.length}`;
  $('word').textContent=it.f;
  $('lem').textContent=(opts.hint||it.done)?`${w.lem} – ${w.de}`:'';
- const grp=(k,arr,full,name)=>`<div class="g" role="group" aria-label="${name}">${arr.map((x,v)=>`<button type="button" id="b-${k}${v}" data-k="${k}" data-v="${v}" title="${full[v]}" aria-pressed="${S.sel[k]===v}"${it.done?' disabled':''}>${x}</button>`).join('')}</div>`;
+ const grp=(k,arr,full,name)=>`<div class="g" role="group" aria-label="${name}">${arr.map((x,v)=>`<button type="button" id="b-${k}${v}" data-k="${k}" data-v="${v}" title="${full[v]}" aria-pressed="${S.sel[k]===v}"${S.tip.k.includes(k)&&S.sel[k]===v?' class="tip"':''}${it.done||S.tip.k.includes(k)?' disabled':''}>${x}</button>`).join('')}</div>`;
  $('pick').innerHTML=grp('c',C,CL,'Kasus')+grp('n',N,NL,'Numerus')+grp('g',G,GL,'Genus');
  let chips='';
- if(it.found.length||it.done){
-  const shown=it.done&&!it.ok&&!it.found.length?P:it.found;
-  chips=shown.map(p=>`<li class="${it.found.some(q=>same(p,q))?'':'sol'}">${lab(p)}</li>`).join('');
-  if(!it.done)chips+=Array.from({length:P.length-it.found.length},()=>'<li class="open">?</li>').join('');
-  chips=`<ul class="found">${chips}</ul>`;
- }
+ const two=it.found.length>0;
+ $('board').className='board'+(two?' two':'');$('side').hidden=!two;
+ $('side').innerHTML=two?`<h2>Gefunden</h2><ol>${it.found.map(p=>`<li>${lab(p)}</li>`).join('')}${Array.from({length:P.length-it.found.length},()=>'<li class="open">noch offen</li>').join('')}</ol>`:'';
+ if(it.done&&!it.found.length)chips=`<ul class="found">${P.map(p=>`<li class="sol">${lab(p)}</li>`).join('')}</ul>`;
  $('msg').innerHTML=it.msg+chips;
  const full=S.sel.c!=null&&S.sel.n!=null&&S.sel.g!=null;
  $('chk').disabled=it.done||!full;
  $('nxt').disabled=!it.done;
+ $('tip').disabled=it.done||S.tip.k.length===3;
+ $('tip').textContent=['Tipp: Kasus','Tipp: Numerus','Tipp: Genus','Tipp'][S.tip.k.length];
  $('nxt').textContent=S.i===S.items.length-1?'Ergebnis':'Weiter';
 }
 
@@ -215,19 +225,19 @@ function check(){
   it.found.push(hit);
   const left=P.length-it.found.length;
   if(!left){
-   it.done=true;it.ok=it.miss===0;
-   it.msg=`<span class="y">Richtig.</span> ${P.length>1?`Alle ${P.length} Bestimmungen gefunden${it.miss?', aber mit Fehlversuch – kein Punkt':''}.`:''}`;
+   it.done=true;it.ok=it.miss===0&&!it.tipped;
+   it.msg=`<span class="y">Richtig.</span> ${P.length>1?`Alle ${P.length} Bestimmungen gefunden${it.miss?', aber mit Fehlversuch – kein Punkt':it.tipped?', mit Tipp – kein Punkt':''}.`:''}`;
   }else{
    it.msg=`<span class="y">Richtig.</span> Diese Form hat noch ${left} weitere ${left===1?'Bestimmung':'Bestimmungen'}. Klicke ${left===1?'sie':'alle'} an, dann geht es weiter.`;
   }
  }
- S.sel={};render();
+ S.sel={};S.tip={k:[]};render();
  (it.done?$('nxt'):$('b-c0')).focus();
 }
 
 function next(){
  const it=S.items[S.i];if(!it.done)return;
- if(S.i<S.items.length-1){S.i++;S.sel={};render();$('b-c0').focus()}
+ if(S.i<S.items.length-1){S.i++;S.sel={};S.tip={k:[]};render();$('b-c0').focus()}
  else{S.over=true;const sc=S.items.filter(x=>x.ok).length;stats={r:stats.r+1,p:stats.p+sc};store.set('dk-stats',stats);render();$('again').focus()}
 }
 
@@ -238,6 +248,15 @@ $('pick').addEventListener('click',e=>{
  render();$(b.id)?.focus();
 });
 $('chk').addEventListener('click',check);
+$('tip').addEventListener('click',()=>{
+ const it=S.items[S.i];if(it.done||S.tip.k.length>=3)return;
+ const P=parses(W[it.w],it.f).filter(p=>!it.found.some(q=>same(p,q))&&S.tip.k.every(k=>p[k]===S.sel[k]));
+ let best=P[0],bs=-1;
+ for(const p of P){const s=['c','n','g'].filter(k=>p[k]===S.sel[k]).length;if(s>bs){bs=s;best=p}}
+ const k=['c','n','g'][S.tip.k.length];
+ S.sel[k]=best[k];S.tip.k.push(k);it.tipped=true;
+ render();($('tip').disabled?$('chk'):$('tip')).focus();
+});
 $('nxt').addEventListener('click',next);
 $('again').addEventListener('click',newRound);
 document.addEventListener('keydown',e=>{
@@ -256,7 +275,7 @@ for(const x of document.querySelectorAll('[data-c]'))x.checked=opts.cats.include
 $('hint').checked=opts.hint;
 
 window.claude?.hot?.snapshot?.(()=>S);
-const start=d=>{if(d&&d.items&&d.items.length){S=d;render()}else newRound()};
+const start=d=>{if(d&&d.items&&d.items.length){S=d;S.tip=S.tip||{k:[]};render()}else newRound()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

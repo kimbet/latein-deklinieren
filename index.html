@@ -90,9 +90,9 @@ ol.rev span{color:var(--mut);font-size:15px}
   <label><input type="checkbox" id="c-a" data-c="a" checked>a-Deklination</label>
   <label><input type="checkbox" id="c-o" data-c="o" checked>o-Deklination</label>
   <label><input type="checkbox" id="c-3" data-c="3" checked>3. Deklination</label>
-  <label><input type="checkbox" id="c-u" data-c="u" checked>u-Deklination</label>
-  <label><input type="checkbox" id="c-e" data-c="e" checked>e-Deklination</label>
-  <label><input type="checkbox" id="c-adj" data-c="adj" checked>Adjektive</label>
+  <label><input type="checkbox" id="c-u" data-c="u">u-Deklination</label>
+  <label><input type="checkbox" id="c-e" data-c="e">e-Deklination</label>
+  <label><input type="checkbox" id="c-adj" data-c="adj">Adjektive</label>
   <label><input type="checkbox" id="hint">Grundform zeigen</label>
   <p>Die Wortauswahl gilt ab der nächsten Runde. Ohne Vokativ und ohne Längenzeichen.</p>
  </div>
@@ -162,7 +162,7 @@ const rnd=k=>Math.floor(Math.random()*k);
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const $=id=>document.getElementById(id);
 
-let opts=store.get('dk-opts',{cats:['a','o','3','u','e','adj'],hint:false});
+let opts=store.get('dk-opts2',{cats:['a','o','3'],hint:false});
 let stats=store.get('dk-stats',{r:0,p:0});
 let S;
 
@@ -276,7 +276,7 @@ $('opts').addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='hint'){opts.hint=t.checked;render()}
  else opts.cats=[...document.querySelectorAll('[data-c]')].filter(x=>x.checked).map(x=>x.dataset.c);
- store.set('dk-opts',opts);
+ store.set('dk-opts2',opts);
 });
 for(const x of document.querySelectorAll('[data-c]'))x.checked=opts.cats.includes(x.dataset.c);
 $('hint').checked=opts.hint;

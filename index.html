@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latein-Deklinationstrainer</title>
+<meta name="claude:search" content="Ein Übungstrainer für lateinische Deklinationen: Pro Runde erscheinen zehn lateinische Wortformen, und man bestimmt per Klick Kasus, Numerus und Genus. Am Ende gibt es eine Punktzahl, die Lösungen mit allen möglichen Bestimmungen sowie Grundform und Bedeutung. Minimalistisches Design in Schwarz-Weiß mit pompejanischem Rot, ähnlich einem Vokabel- oder Grammatik-Quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=EB+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121214);--ink:light-dark(#16161a,#ececee);--mut:light-dark(#6b6b74,#9c9ca6);--line:light-dark(#e4e4e8,#2a2a31);--acc:light-dark(#b3261e,#ef6a5f);--ok:light-dark(#1f55c4,#8aabff);--soft:light-dark(#f4f4f6,#1c1c21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(16px,4vw)}
+header{padding:clamp(28px,6vw,64px) 0 20px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--ink)}
+h1{font:600 clamp(30px,5.2vw,48px)/1.05 Cinzel,"Times New Roman",serif;margin:0;letter-spacing:.02em}
+header p{margin:10px 0 0;color:var(--mut)}
+.score{text-align:right}
+.score b{display:block;font:500 clamp(44px,8vw,64px)/1 "EB Garamond",Georgia,serif}
+.score b span{color:var(--mut)}
+.score small{color:var(--mut);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0;border-bottom:1px solid var(--line)}
+.opts label{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--soft);font-size:14px;cursor:pointer;user-select:none}
+.opts input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+.opts .sep{flex-basis:100%;height:0}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}
+.w{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.no{color:var(--mut);font-size:14px;width:1.6em;font-variant-numeric:tabular-nums}
+.w b{font:500 clamp(30px,4.4vw,38px)/1.1 "EB Garamond",Georgia,serif}
+.lem{flex-basis:100%;padding-left:calc(1.6em + 14px);color:var(--mut);font-size:15px}
+.lem:empty{display:none}
+.pick{display:grid;gap:8px;justify-items:end}
+.g{display:flex;flex-wrap:wrap;gap:6px}
+.g button{min-height:44px;min-width:52px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 15px Inter,system-ui,sans-serif;cursor:pointer;transition:background .12s,border-color .12s}
+.g button:hover{border-color:var(--ink)}
+.g button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.g button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.done .g button{cursor:default}
+.done .g button.right{border:2px solid var(--ok);color:var(--ok)}
+.done .g button[aria-pressed=true].right{background:var(--ok);color:var(--bg)}
+.done .g button[aria-pressed=true].wrong{background:var(--acc);border-color:var(--acc);color:#fff}
+.res{grid-column:1/-1;margin:0;font-size:15px;padding-left:calc(1.6em + 14px)}
+.res:empty{display:none}
+.res em{font-style:normal;font-weight:600}
+.res .y{color:var(--ok)}.res .n{color:var(--acc)}
+.res span.m{color:var(--mut)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--ink)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px;padding-bottom:env(safe-area-inset-bottom,0px)}
+.prog{display:flex;gap:5px;align-items:center}
+.prog i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.prog i.f{background:var(--ink)}.prog i.y{background:var(--ok)}.prog i.n{background:var(--acc)}
+.prog span{margin-left:10px;color:var(--mut);font-size:14px}
+.go{min-height:48px;padding:0 26px;border:0;border-radius:999px;background:var(--acc);color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+.go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+footer{padding:28px 0;color:var(--mut);font-size:14px}
+@media(max-width:720px){li{grid-template-columns:minmax(0,1fr)}.pick{justify-items:start;padding-left:calc(1.6em + 14px)}.score{text-align:left}}
+@media(max-width:420px){.pick{padding-left:0}.res,.lem{padding-left:0}.prog i{width:8px;height:8px}.prog span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div>
+  <h1>Deklinationstrainer</h1>
+  <p>Bestimme Kasus, Numerus und Genus jeder Form. Mehrdeutige Formen zählen bei jeder passenden Bestimmung.</p>
+ </div>
+ <div class="score"><b id="sc">–<span>/10</span></b><small id="tot">Noch keine Runde gewertet</small></div>
+</header>
+<div class="opts" id="opts">
+ <label><input type="checkbox" id="c-a" data-c="a" checked>a-Deklination</label>
+ <label><input type="checkbox" id="c-o" data-c="o" checked>o-Deklination</label>
+ <label><input type="checkbox" id="c-3" data-c="3" checked>3. Deklination</label>
+ <label><input type="checkbox" id="c-u" data-c="u" checked>u-Deklination</label>
+ <label><input type="checkbox" id="c-e" data-c="e" checked>e-Deklination</label>
+ <label><input type="checkbox" id="c-adj" data-c="adj" checked>Adjektive</label>
+ <span class="sep"></span>
+ <label><input type="checkbox" id="hint">Grundform zeigen</label>
+</div>
+<ol id="list"></ol>
+<footer>Ohne Vokativ und ohne Längenzeichen, wie in den meisten Schultexten. Änderungen der Auswahl gelten ab der nächsten Runde.</footer>
+</div>
+<div class="bar"><div class="wrap">
+ <div class="prog" id="prog"></div>
+ <button class="go" id="go" type="button">Auswerten</button>
+</div></div>
+<script>
+{
+const C=['Nom.','Gen.','Dat.','Akk.','Abl.'],CL=['Nominativ','Genitiv','Dativ','Akkusativ','Ablativ'];
+const N=['Sg.','Pl.'],NL=['Singular','Plural'];
+const G=['m.','f.','n.'],GK=['m','f','n'],GL=['maskulin','feminin','neutrum'];
+const W=[];
+const E=(s,a)=>a.map(e=>s+e);
+const A=s=>E(s,['a','ae','ae','am','a','ae','arum','is','as','is']);
+const O=(nom,s)=>[nom,...E(s,['i','o','um','o','i','orum','is','os','is'])];
+const ON=s=>E(s,['um','i','o','um','o','a','orum','is','a','is']);
+const K3=(nom,s,i)=>[nom,...E(s,['is','i','em','e','es',i?'ium':'um','ibus','es','ibus'])];
+const N3=(nom,s,i)=>[nom,s+'is',s+'i',nom,s+(i?'i':'e'),...E(s,[i?'ia':'a',i?'ium':'um','ibus',i?'ia':'a','ibus'])];
+const U=s=>E(s,['us','us','ui','um','u','us','uum','ibus','us','ibus']);
+const EE=s=>E(s,['es','ei','ei','em','e','es','erum','ebus','es','ebus']);
+const noun=(cat,g,de,f)=>W.push({cat,lem:`${f[0]}, ${f[1]} ${g}.`,de,F:{[g]:f}});
+const adj=(lem,de,m,f,n)=>W.push({cat:'adj',lem,de,F:{m,f,n}});
+[['rosa','Rose'],['puella','Mädchen'],['via','Weg'],['silva','Wald'],['insula','Insel'],['aqua','Wasser'],['villa','Landhaus']].forEach(([w,d])=>noun('a','f',d,A(w.slice(0,-1))));
+[['agricola','Bauer'],['nauta','Seemann'],['poeta','Dichter']].forEach(([w,d])=>noun('a','m',d,A(w.slice(0,-1))));
+[['servus','Sklave'],['amicus','Freund'],['dominus','Herr'],['equus','Pferd'],['animus','Geist, Mut']].forEach(([w,d])=>noun('o','m',d,O(w,w.slice(0,-2))));
+[['puer','puer','Junge'],['ager','agr','Acker'],['magister','magistr','Lehrer'],['liber','libr','Buch'],['vir','vir','Mann']].forEach(([w,s,d])=>noun('o','m',d,O(w,s)));
+[['templum','Tempel'],['bellum','Krieg'],['donum','Geschenk'],['verbum','Wort'],['oppidum','Stadt'],['periculum','Gefahr']].forEach(([w,d])=>noun('o','n',d,ON(w.slice(0,-2))));
+[['rex','reg','m','König'],['lex','leg','f','Gesetz'],['miles','milit','m','Soldat'],['homo','homin','m','Mensch'],['mater','matr','f','Mutter'],['pater','patr','m','Vater'],['vox','voc','f','Stimme'],['labor','labor','m','Mühe'],['virtus','virtut','f','Tapferkeit'],['consul','consul','m','Konsul'],
+ ['urbs','urb','f','Stadt',1],['navis','nav','f','Schiff',1],['mons','mont','m','Berg',1],['civis','civ','m','Bürger',1],['nox','noct','f','Nacht',1],['hostis','host','m','Feind',1]].forEach(([w,s,g,d,i])=>noun('3',g,d,K3(w,s,i)));
+[['corpus','corpor','Körper'],['tempus','tempor','Zeit'],['nomen','nomin','Name'],['flumen','flumin','Fluss'],['caput','capit','Kopf'],['mare','mar','Meer',1],['animal','animal','Tier',1]].forEach(([w,s,d,i])=>noun('3','n',d,N3(w,s,i)));
+[['exercitus','m','Heer'],['portus','m','Hafen'],['fructus','m','Frucht'],['manus','f','Hand']].forEach(([w,g,d])=>noun('u',g,d,U(w.slice(0,-2))));
+noun('u','n','Horn',['cornu','cornus','cornu','cornu','cornu','cornua','cornuum','cornibus','cornua','cornibus']);
+noun('e','f','Sache',EE('r'));noun('e','m','Tag',EE('di'));noun('e','f','Schlachtreihe',EE('aci'));
+[['bonus','bon','gut'],['magnus','magn','groß'],['longus','long','lang'],['laetus','laet','froh'],['novus','nov','neu'],['pulcher','pulchr','schön'],['miser','miser','elend'],['asper','asper','rau']].forEach(([m,s,d])=>adj(`${m}, ${s}a, ${s}um`,d,O(m,s),A(s),ON(s)));
+const A3=(nom,s)=>[nom,...E(s,['is','i','em','i','es','ium','ibus','es','ibus'])];
+const A3n=(nom,s)=>[nom,s+'is',s+'i',nom,s+'i',...E(s,['ia','ium','ibus','ia','ibus'])];
+[['acer','acris','acre','acr','scharf'],['celer','celeris','celere','celer','schnell'],['fortis','fortis','forte','fort','tapfer'],['omnis','omnis','omne','omn','jeder, ganz'],['brevis','brevis','breve','brev','kurz'],['facilis','facilis','facile','facil','leicht'],['ingens','ingens','ingens','ingent','gewaltig'],['felix','felix','felix','felic','glücklich'],['prudens','prudens','prudens','prudent','klug']].forEach(([m,f,n,s,d])=>{
+ const lem=m===n?`${m}, Gen. ${s}is`:m===f?`${m}, ${n}`:`${m}, ${f}, ${n}`;
+ adj(lem,d,A3(m,s),A3(f,s),A3n(n,s));
+});
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const form=(w,c,n,g)=>{const f=w.F[GK[g]];return f?f[n*5+c]:null};
+const parses=(w,f)=>{const r=[];for(let g=0;g<3;g++)for(let n=0;n<2;n++)for(let c=0;c<5;c++)if(form(w,c,n,g)===f)r.push({c,n,g});return r};
+const lab=p=>`${C[p.c]} ${N[p.n]} ${G[p.g]}`;
+const rnd=k=>Math.floor(Math.random()*k);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+let opts=store.get('dk-opts',{cats:['a','o','3','u','e','adj'],hint:false});
+let stats=store.get('dk-stats',{r:0,p:0});
+let S;
+
+function newRound(){
+ let pool=W.filter(w=>opts.cats.includes(w.cat));if(!pool.length)pool=W;
+ const items=[],seen=new Set();let t=0;
+ while(items.length<10&&t<600){
+  t++;const w=pool[rnd(pool.length)],gs=Object.keys(w.F),g=GK.indexOf(gs[rnd(gs.length)]);
+  const f=form(w,rnd(5),rnd(2),g);
+  if(seen.has(f)&&t<500)continue;
+  seen.add(f);items.push({w:W.indexOf(w),f,a:{}});
+ }
+ S={items,done:false,score:0};render();scrollTo({top:0});
+}
+
+function render(){
+ const L=document.getElementById('list');
+ L.className=S.done?'done':'';
+ L.innerHTML=S.items.map((it,i)=>{
+  const w=W[it.w],P=parses(w,it.f),a=it.a;
+  let best=P[0],bs=-1;
+  for(const p of P){const s=(p.c===a.c)+(p.n===a.n)+(p.g===a.g);if(s>bs){bs=s;best=p}}
+  const grp=(k,arr,full,name)=>`<div class="g" role="group" aria-label="${name}">${arr.map((x,v)=>{
+   let cl='';
+   if(S.done){if(best[k]===v)cl='right';else if(a[k]===v)cl='wrong'}
+   return `<button type="button" id="b${i}${k}${v}" data-i="${i}" data-k="${k}" data-v="${v}" title="${full[v]}" aria-pressed="${a[k]===v}" class="${cl}"${S.done?' disabled':''}>${x}</button>`}).join('')}</div>`;
+  let res='';
+  if(S.done){
+   const others=P.filter(p=>!(p.c===a.c&&p.n===a.n&&p.g===a.g)).map(lab).join(' · ');
+   res=it.ok?`<em class="y">Richtig.</em>${others?` <span class="m">Ebenso möglich: ${others}</span>`:''}`
+     :`<em class="n">Falsch.</em> Lösung: ${P.map(lab).join(' · ')}`;
+  }
+  const lem=(opts.hint||S.done)?`${esc(w.lem)} – ${esc(w.de)}`:'';
+  return `<li><div class="w"><span class="no">${i+1}</span><b lang="la">${esc(it.f)}</b><small class="lem">${lem}</small></div>
+   <div class="pick">${grp('c',C,CL,'Kasus')}${grp('n',N,NL,'Numerus')}${grp('g',G,GL,'Genus')}</div><p class="res">${res}</p></li>`;
+ }).join('');
+ const filled=S.items.filter(it=>it.a.c!=null&&it.a.n!=null&&it.a.g!=null).length;
+ document.getElementById('prog').innerHTML=S.items.map(it=>{
+  const cl=S.done?(it.ok?'y':'n'):(it.a.c!=null&&it.a.n!=null&&it.a.g!=null?'f':'');
+  return `<i class="${cl}"></i>`}).join('')+`<span>${S.done?`${S.score} von 10 richtig`:`${filled} von 10 bestimmt`}</span>`;
+ document.getElementById('go').textContent=S.done?'Neue Runde':'Auswerten';
+ document.getElementById('sc').innerHTML=S.done?`${S.score}<span>/10</span>`:'–<span>/10</span>';
+ document.getElementById('tot').textContent=stats.r?`Insgesamt ${stats.p} von ${stats.r*10} · ${stats.r} ${stats.r===1?'Runde':'Runden'} (${Math.round(stats.p/stats.r*10)} %)`:'Noch keine Runde gewertet';
+}
+
+function check(){
+ let s=0;
+ for(const it of S.items){const a=it.a;it.ok=a.c!=null&&a.n!=null&&a.g!=null&&form(W[it.w],a.c,a.n,a.g)===it.f;if(it.ok)s++}
+ S.score=s;S.done=true;stats={r:stats.r+1,p:stats.p+s};store.set('dk-stats',stats);render();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+
+document.getElementById('list').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||S.done)return;
+ const it=S.items[+b.dataset.i],k=b.dataset.k,v=+b.dataset.v;
+ it.a[k]=it.a[k]===v?undefined:v;
+ render();document.getElementById(b.id)?.focus();
+});
+document.getElementById('go').addEventListener('click',()=>S.done?newRound():check());
+document.getElementById('opts').addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='hint'){opts.hint=t.checked;render()}
+ else opts.cats=[...document.querySelectorAll('[data-c]')].filter(x=>x.checked).map(x=>x.dataset.c);
+ store.set('dk-opts',opts);
+});
+for(const x of document.querySelectorAll('[data-c]'))x.checked=opts.cats.includes(x.dataset.c);
+document.getElementById('hint').checked=opts.hint;
+
+window.claude?.hot?.snapshot?.(()=>S);
+const start=d=>{if(d&&d.items&&d.items.length){S=d;render()}else newRound()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
